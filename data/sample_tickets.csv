@@ -1,0 +1,18 @@
+title,description,status,priority,assignee_id
+Fix login bug,Users cannot log in with SSO,open,high,1
+  Update docs  ,Refresh the README,Open,low,2
+Slow dashboard,"Loads in 10s, needs caching",In Progress,medium,3
+Email alerts failing,SMTP timeout,WIP,high,1
+Add export button,CSV export for reports,closed,low,
+Broken image on homepage,,open,medium,2
+Password reset link expired,Link expires in 1 min,CLOSED,HIGH,4
+Typo on pricing page,"Says ""Premuim""",open,low,
+Fix login bug,Duplicate of the first ticket,open,high,1
+ UPDATE DOCS ,Duplicate with different case and spaces,open,low,2
+ab,Title too short,open,low,1
+,Missing title,open,medium,2
+Crash on save,Invalid status value,urgent,high,1
+Search returns nothing,Invalid priority value,open,critical,2
+Wrong assignee,Assignee is not a number,open,low,abc
+Add dark mode,Blank status and priority should use defaults,,,
+Upgrade Python,Move to 3.12,  open  ,  medium  ,5

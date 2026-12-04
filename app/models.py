@@ -1,0 +1,44 @@
+from datetime import datetime
+
+from sqlalchemy import DateTime, ForeignKey, String, Text, func
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from app.database import Base
+
+class User(Base):
+    __tablename__ = "users" #CREATE TABLE users
+
+    id: Mapped[int] = mapped_column(primary_key=True) #id NUMBER PRIMARY KEY
+    name: Mapped[str] = mapped_column(String(100)) #name VARCHAR(100)
+    email: Mapped[str] = mapped_column(String(255), unique=True) #email VARCHAR(255) UNIQUE
+
+
+    tickets: Mapped[list["Ticket"]] = relationship(back_populates="assignee") #one-to-many relationship: one user can have many tickets assigned to them
+    comments: Mapped[list["Comment"]] = relationship(back_populates="author")  #one-to-many relationship: one ticket can have many comments. cascade="all, delete-orphan" means that if a ticket is deleted, all its comments will also be deleted.
+
+class Ticket(Base):
+    __tablename__ = "tickets" #CREATE TABLE tickets
+
+    id: Mapped[int] = mapped_column(primary_key=True) #id NUMBER PRIMARY KEY
+    title: Mapped[str] = mapped_column(String(200)) #title VARCHAR(200)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True) #description TEXT NULL
+    status: Mapped[str] = mapped_column(String(50), default="open") #status VARCHAR(50) DEFAULT 'open'
+    priority: Mapped[str] = mapped_column(String(50), default="medium")
+    assignee_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    
+    assignee: Mapped[User | None] = relationship(back_populates="tickets") # one-to-many relationship: one user can have many tickets assigned to them
+    comments: Mapped[list["Comment"]] = relationship(
+        back_populates="ticket", cascade="all, delete-orphan") #one-to-many relationship: one ticket can have many comments. cascade="all, delete-orphan" means that if a ticket is deleted, all its comments will also be deleted.
+#SQLAlchemy also deletes the comments associated with that ticket.
+
+class Comment(Base):   
+    __tablename__ = "comments"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    body: Mapped[str] = mapped_column(String(200))
+    ticket_id: Mapped[int] = mapped_column(ForeignKey("tickets.id"))
+    author_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    ticket: Mapped[Ticket] = relationship(back_populates="comments")  #one-to-many relationship: one ticket can have many comments. cascade="all, delete-orphan" means that if a ticket is deleted, all its comments will also be deleted.
+    author: Mapped[User] = relationship(back_populates="comments")  #one-to-many relationship: one ticket can have many comments. cascade="all, delete-orphan" means that if a ticket is deleted, all its comments will also be deleted.
