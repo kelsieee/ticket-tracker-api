@@ -5,7 +5,7 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 
 # 1. Database connection
-DATABASE_URL = "sqlite:///tickets.db"
+DATABASE_URL = "postgresql+psycopg://tickets:tickets@localhost:5440/tickets"
 
 engine = create_engine(DATABASE_URL)
 
