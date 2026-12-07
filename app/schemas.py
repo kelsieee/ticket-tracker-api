@@ -2,7 +2,11 @@ from datetime import datetime
 from enum import Enum
 
 from pydantic import BaseModel, ConfigDict, Field
-#BaseModel : the parent class that gives a class validation powers
+"""Pydantic models for data validation and serialization. Describe the shape of the data you expect to receive or send.
+Pydantic will validate that the data matches the schema, and can also convert between different formats (like JSON and Python objects). 
+-Contract between your API and the outside world. It ensures that the data you receive is in the format you expect, and that the data you send is in the format your clients expect."""
+
+ #BaseModel : the parent class that gives a class validation powers
 #Enum: An Enum is for a fixed, small list of allowed values. An email has infinitely many valid values, so you can't list them. You describe its format instead.
 class Status(str, Enum):
     open = "open"

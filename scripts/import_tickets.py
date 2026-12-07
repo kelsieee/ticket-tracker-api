@@ -53,9 +53,9 @@ def read_tickets(path: Path) -> list[TicketCreate]:
 
     with open(path, "r", newline="", encoding="utf-8") as infile:
         #DictReader reads the first line and remembers it as the header: ["title", "status", "priority"] For each following line, it zips the header with the values
-        reader = csv.DictReader(infile)  
+        reader = csv.DictReader(infile)  #like a generator that yields a dictionary for each row, where the keys are the column names from the header and the values are the corresponding values from that row.
         
-        for row in reader:# {"title": "Fix login",   "status": "In Progress", "priority": "HIGH"}
+        for row in reader:# {"title": "Fix login",   "status": "In Progress", "priority": "HIGH"} behaves like a list of dictionaries
             read += 1
 
             ticket = parse_ticket(row)

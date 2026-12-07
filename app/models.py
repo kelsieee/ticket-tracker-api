@@ -13,6 +13,7 @@ class User(Base):
 
 
     tickets: Mapped[list["Ticket"]] = relationship(back_populates="assignee") #one-to-many relationship: one user can have many tickets assigned to them
+    #"my partner is the attribute called assignee on the Ticket class."
     comments: Mapped[list["Comment"]] = relationship(back_populates="author")  #one-to-many relationship: one ticket can have many comments. cascade="all, delete-orphan" means that if a ticket is deleted, all its comments will also be deleted.
 
 class Ticket(Base):
