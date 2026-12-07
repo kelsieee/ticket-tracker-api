@@ -5,7 +5,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.database import engine, Base, SessionLocal, get_session
 from app.models import Ticket, User, Comment
-from app.schemas import TicketCreate, UserCreate, CommentCreate, UserRead, CommentRead, TicketRead
+from app.schemas import TicketCreate, UserCreate, CommentCreate, UserRead, CommentRead, TicketRead, TicketUpdate
 
 app = FastAPI()
 
@@ -126,3 +126,21 @@ def delete_ticket(ticket_id: int, session: Session = Depends(get_session)) -> No
         raise HTTPException(status_code=404, detail="Ticket not found")
     session.delete(ticket)
     session.commit()
+
+@app.patch("/tickets/{ticket_id}", response_model=TicketRead)
+def update_ticket(
+    ticket_id: int,
+    data: TicketUpdate,
+    session: Session = Depends(get_session),
+) -> Ticket:
+    ticket = session.get(Ticket, ticket_id)
+    if ticket is None:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+
+    changes = data.model_dump(mode="json", exclude_unset=True)
+    for field, value in changes.items():
+        setattr(ticket, field, value)
+
+    session.commit()
+    session.refresh(ticket)
+    return ticket

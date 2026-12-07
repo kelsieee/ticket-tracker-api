@@ -43,7 +43,13 @@ class TicketRead(TicketCreate):#Ticket being read from the database, so it has a
     id: int
     created_at: datetime
 
-
+class TicketUpdate(BaseModel):
+    title: str | None = None
+    description: str | None = None
+    status: str | None = None        # use the same type as in TicketCreate (e.g. your Status enum)
+    priority: str | None = None      # same here
+    assignee_id: int | None = None
+    
 class CommentCreate(BaseModel):
     body: str = Field(min_length=1)
     ticket_id: int
