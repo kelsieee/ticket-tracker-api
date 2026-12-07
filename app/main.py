@@ -137,7 +137,7 @@ def update_ticket(
     if ticket is None:
         raise HTTPException(status_code=404, detail="Ticket not found")
 
-    changes = data.model_dump(mode="json", exclude_unset=True)
+    changes = data.model_dump(mode="json", exclude_unset=True) #With exclude_unset=True, only the field the user provided is included.
     for field, value in changes.items():
         setattr(ticket, field, value)
 
