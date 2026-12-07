@@ -28,11 +28,11 @@ def root():
 
 @app.get("/users", response_model=list[UserRead]) 
 def list_users(session: Session = Depends(get_session)) -> list[User]:
-    return session.scalars(select(User)).all()   
+    return session.scalars(select(User)).all()   #returns a list of User objects from the database. The response_model=list[UserRead] tells FastAPI to convert each User object into a UserRead object, which is then converted to JSON for the response.
 
 @app.get("/users/{user_id}", response_model=UserRead)
 def get_user(user_id: int, session: Session = Depends(get_session)) -> User:    
-    user = session.get(User, user_id)
+    user = session.get(User, user_id) #shortcut for fetching one row by primary key. 
     if user is None:
         raise HTTPException(status_code=404, detail="User not found")
     return user 
@@ -67,8 +67,12 @@ def list_ticket_comments(ticket_id: int, session: Session = Depends(get_session)
     return ticket.comments
 
 @app.post("/tickets", response_model=TicketRead, status_code=201)
-def create_ticket(ticket: TicketCreate, session: Session = Depends(get_session)) -> Ticket:
-    ticket_obj = Ticket(**ticket.model_dump(mode="json"))
+def create_ticket(data: TicketCreate, session: Session = Depends(get_session)) -> Ticket:
+    ticket_obj = Ticket(**data.model_dump(mode="json")) 
+    """
+    JSON text  →  TicketCreate object  →  dict  →  keyword arguments  →  Ticket object
+(client)      (FastAPI parses it)    (model_dump)   (** unpacks)       (the constructor)
+    """
     session.add(ticket_obj)
     try:
         session.commit()
@@ -88,6 +92,11 @@ def create_comment(
     if ticket is None:
         raise HTTPException(status_code=404, detail="Ticket not found")
 
+    """
+    JSON text  →  CommentCreate object  →  dict  →  keyword arguments  →  Comment object
+(client)      (FastAPI parses it)    (model_dump)   (** unpacks)       (the constructor)
+
+    """
     comment = Comment(**data.model_dump(mode="json"), ticket_id=ticket_id)
     session.add(comment)
     session.commit()
@@ -96,6 +105,10 @@ def create_comment(
     
 @app.post("/users", response_model=UserRead, status_code=201)
 def create_user(data: UserCreate, session: Session = Depends(get_session)) -> User:
+    """
+    JSON text  →  UserCreate object  →  dict  →  keyword arguments  →  User object
+(client)      (FastAPI parses it)    (model_dump)   (** unpacks)       (the constructor)
+    """
     user = User(**data.model_dump(mode="json"))
     session.add(user)
     try:
