@@ -9,7 +9,7 @@ from app.schemas import TicketCreate, UserCreate, CommentCreate, UserRead, Comme
 
 app = FastAPI()
 
-Base.metadata.create_all(bind=engine) #"Look at all the models registered with Base and create their database tables if they don't already exist."
+#Base.metadata.create_all(bind=engine) #"Look at all the models registered with Base and create their database tables if they don't already exist."
 
 #seed script to create a user if it doesn't already exist
 with SessionLocal() as session:
