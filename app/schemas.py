@@ -54,7 +54,6 @@ class TicketUpdate(BaseModel):
 
 class CommentCreate(BaseModel):
     body: str = Field(min_length=1)
-    ticket_id: int
     author_id: int
 
 
