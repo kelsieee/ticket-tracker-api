@@ -24,6 +24,7 @@ class Ticket(Base):
     description: Mapped[str | None] = mapped_column(Text, nullable=True) #description TEXT NULL
     status: Mapped[str] = mapped_column(String(50), default="open") #status VARCHAR(50) DEFAULT 'open'
     priority: Mapped[str] = mapped_column(String(50), default="medium")
+    client: Mapped[str | None] = mapped_column(String(100), nullable=True)
     assignee_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now()) #func.now() is a SQLAlchemy function that returns the current date and time. It is used here to set the default value of the created_at column to the current date and time when a new ticket is created.
     

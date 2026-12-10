@@ -1,15 +1,31 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends, HTTPException, Query
 from sqlalchemy.exc import IntegrityError
+from contextlib import asynccontextmanager
 
 from app.database import engine, Base, SessionLocal, get_session
 from app.models import Ticket, User, Comment
 from app.schemas import TicketCreate, UserCreate, CommentCreate, UserRead, CommentRead, TicketRead, TicketUpdate
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # startup: runs once when the server starts
+    with SessionLocal() as session:
+        exists = session.scalars(
+            select(User).where(User.email == "john@example.com")
+        ).first()
+        if exists is None:
+            session.add(User(name="John", email="john@example.com"))
+            session.commit()
+    yield #server is running
+
+
+app = FastAPI(lifespan=lifespan) #tells FastAPI to use the lifespan context manager to run startup code when the server starts. The startup code creates a user if it doesn't already exist.
+"""
 app = FastAPI()
 
-Base.metadata.create_all(bind=engine) #"Look at all the models registered with Base and create their database tables if they don't already exist."
+#Base.metadata.create_all(bind=engine) #"Look at all the models registered with Base and create their database tables if they don't already exist."
 
 #seed script to create a user if it doesn't already exist
 with SessionLocal() as session:
@@ -21,6 +37,7 @@ with SessionLocal() as session:
         session.add(User(name="John", email="john@example.com"))
         session.commit()
 #Ticket object  →  TicketRead (picks the fields)  →  JSON
+"""
 
 @app.get("/")
 def root():
@@ -38,8 +55,26 @@ def get_user(user_id: int, session: Session = Depends(get_session)) -> User:
     return user 
 
 @app.get("/tickets", response_model=list[TicketRead])
-def list_tickets(session: Session = Depends(get_session)) -> list[Ticket]:
-    return session.scalars(select(Ticket)).all()    
+def list_tickets(
+    status: str | None = None,                    # filter inputs
+    priority: str | None = None,
+    client: str | None = None,
+    limit: int = Query(10, ge=1, le=100),         # pagination inputs
+    offset: int = Query(0, ge=0),
+    session: Session = Depends(get_session),
+) -> list[Ticket]:
+    query = select(Ticket)                        # same starting query as before
+
+    if status is not None:                        # add a condition only if sent
+        query = query.where(Ticket.status == status)
+    if priority is not None:
+        query = query.where(Ticket.priority == priority)
+    if client is not None:
+        query = query.where(Ticket.client == client)
+
+    query = query.order_by(Ticket.id).limit(limit).offset(offset)
+    return session.scalars(query).all()           # same last line as before
+
 
 @app.get("/tickets/{ticket_id}", response_model=TicketRead)
 def get_ticket(ticket_id: int, session: Session = Depends(get_session)) -> Ticket:

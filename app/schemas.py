@@ -36,12 +36,13 @@ class TicketCreate(BaseModel): #Ticket being created by the user, so it doesn't 
     status: Status = Status.open
     priority: Priority = Priority.medium
     assignee_id: int | None = None
-
+    client: str | None = None
 
 class TicketRead(TicketCreate):#Ticket being read from the database, so it has an id and created_at. It inherits all the fields from TicketCreate, so you don't repeat them.
     model_config = ConfigDict(from_attributes=True)
     id: int
     created_at: datetime
+    client: str | None = None
 
 class TicketUpdate(BaseModel):
     title: str | None = None
@@ -49,10 +50,10 @@ class TicketUpdate(BaseModel):
     status: Status | None = None        # use the same type as in TicketCreate (e.g. your Status enum)
     priority: Priority | None = None      # same here
     assignee_id: int | None = None
-    
+    client: str | None = None
+
 class CommentCreate(BaseModel):
     body: str = Field(min_length=1)
-    ticket_id: int
     author_id: int
 
 

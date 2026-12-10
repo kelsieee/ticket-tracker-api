@@ -1,0 +1,129 @@
+def test_list_tickets_empty(client):
+    response = client.get("/tickets")
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_create_ticket(client):
+    response = client.post("/tickets", json={"title": "Test ticket"})
+    assert response.status_code == 201
+    body = response.json()
+    assert body["title"] == "Test ticket"
+    assert body["id"] is not None
+
+def make_ticket(client, **overrides):
+    payload = {"title": "Fix login bug", **overrides}
+    response = client.post("/tickets", json=payload)
+    assert response.status_code == 201
+    return response.json()
+
+
+def test_create_ticket_applies_defaults(client):
+    ticket = make_ticket(client)
+    assert ticket["status"] == "open"
+    assert ticket["priority"] == "medium"
+
+
+def test_create_ticket_without_title_is_rejected(client):
+    response = client.post("/tickets", json={"priority": "high"})
+    assert response.status_code == 422
+
+
+def test_get_ticket(client):
+    created = make_ticket(client)
+    response = client.get(f"/tickets/{created['id']}")
+    assert response.status_code == 200
+    assert response.json()["title"] == "Fix login bug"
+
+
+def test_get_missing_ticket_returns_404(client):
+    response = client.get("/tickets/999")
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Ticket not found"}
+
+
+def test_patch_changes_only_sent_fields(client):
+    created = make_ticket(client, priority="low")
+    response = client.patch(f"/tickets/{created['id']}", json={"status": "in_progress"})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "in_progress"   # changed
+    assert body["priority"] == "low"         # untouched
+    assert body["title"] == "Fix login bug"  # untouched
+
+
+def test_patch_missing_ticket_returns_404(client):
+    response = client.patch("/tickets/999", json={"status": "in_progress"})
+    assert response.status_code == 404
+
+def make_user(client, email="ana@example.com"):
+    response = client.post("/users", json={"name": "Ana", "email": email})
+    assert response.status_code == 201
+    return response.json()
+
+
+def test_delete_ticket(client):
+    created = make_ticket(client)
+    response = client.delete(f"/tickets/{created['id']}")
+    assert response.status_code == 204
+    assert client.get(f"/tickets/{created['id']}").status_code == 404
+
+
+def test_delete_missing_ticket_returns_404(client):
+    response = client.delete("/tickets/999")
+    assert response.status_code == 404
+
+
+def test_filter_by_status(client):
+    make_ticket(client, title="Ticket one", status="open")
+    make_ticket(client, title="Ticket two", status="open")
+    make_ticket(client, title="Ticket three", status="in_progress")
+
+    response = client.get("/tickets", params={"status": "open"})
+    assert response.status_code == 200
+    titles = [t["title"] for t in response.json()]
+    assert titles == ["Ticket one", "Ticket two"]
+
+
+def test_filters_combine_with_and(client):
+    make_ticket(client, title="Ticket one", status="open", priority="high")
+    make_ticket(client, title="Ticket two", status="open", priority="low")
+
+    response = client.get("/tickets", params={"status": "open", "priority": "high"})
+    assert [t["title"] for t in response.json()] == ["Ticket one"]
+
+
+def test_pagination_limit_and_offset(client):
+    for n in range(1, 6):
+        make_ticket(client, title=f"Ticket {n}")
+
+    response = client.get("/tickets", params={"limit": 2, "offset": 2})
+    assert response.status_code == 200
+    assert [t["title"] for t in response.json()] == ["Ticket 3", "Ticket 4"]
+
+
+def test_limit_zero_is_rejected(client):
+    response = client.get("/tickets", params={"limit": 0})
+    assert response.status_code == 422
+
+
+def test_create_comment(client):
+    ticket = make_ticket(client)
+    user = make_user(client)
+
+    response = client.post(
+        f"/tickets/{ticket['id']}/comments",
+        json={"body": "Looking into it", "author_id": user["id"]},
+    )
+    assert response.status_code == 201, response.json()
+    assert response.json()["body"] == "Looking into it"
+
+    listed = client.get(f"/tickets/{ticket['id']}/comments")
+    assert len(listed.json()) == 1
+
+def test_comment_on_missing_ticket_returns_404(client):
+    response = client.post(
+        "/tickets/999/comments",
+        json={"body": "Hello", "author_id": 1},
+    )
+    assert response.status_code == 404
