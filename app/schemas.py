@@ -1,7 +1,7 @@
 from datetime import datetime
 from enum import Enum
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 """Pydantic models for data validation and serialization. Describe the shape of the data you expect to receive or send.
 Pydantic will validate that the data matches the schema, and can also convert between different formats (like JSON and Python objects). 
 -Contract between your API and the outside world. It ensures that the data you receive is in the format you expect, and that the data you send is in the format your clients expect."""
@@ -18,9 +18,10 @@ class Priority(str, Enum):
     medium = "medium"
     high = "high"
 
+
 class UserRegister(BaseModel):
     name: str = Field(min_length=1, max_length=100)
-    email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    email: EmailStr
     password: str = Field(min_length=8, max_length=128)
 
 
