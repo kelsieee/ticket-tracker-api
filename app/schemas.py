@@ -8,6 +8,12 @@ Pydantic will validate that the data matches the schema, and can also convert be
 
  #BaseModel : the parent class that gives a class validation powers
 #Enum: An Enum is for a fixed, small list of allowed values. An email has infinitely many valid values, so you can't list them. You describe its format instead.
+class Token(BaseModel):
+    access_token: str
+    token_type: str
+    #e shape of the login response, which is why it's a schema. The client gets back two things: 
+    #the token text, and the word "bearer", which tells it how to send the token on later requests.
+
 class Status(str, Enum):
     open = "open"
     in_progress = "in_progress"

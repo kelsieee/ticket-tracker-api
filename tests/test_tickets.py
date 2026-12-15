@@ -143,3 +143,31 @@ def test_register_duplicate_email_returns_409(client):
         json={"name": "Other", "email": "ana@example.com", "password": "another-long-password"},
     )
     assert response.status_code == 409
+
+def login(client, email="ana@example.com", password="correct-horse-battery"):
+    return client.post("/auth/login", data={"username": email, "password": password})
+
+
+def test_login_returns_token(client):
+    make_user(client)
+    response = login(client)
+    assert response.status_code == 200
+    assert response.json()["token_type"] == "bearer"
+    assert response.json()["access_token"]
+
+
+def test_login_wrong_password_returns_401(client):
+    make_user(client)
+    assert login(client, password="not-the-password").status_code == 401
+
+
+def test_me_without_token_returns_401(client):
+    assert client.get("/auth/me").status_code == 401
+
+
+def test_me_with_token_returns_user(client):
+    make_user(client)
+    token = login(client).json()["access_token"]
+    response = client.get("/auth/me", headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 200
+    assert response.json()["email"] == "ana@example.com"
