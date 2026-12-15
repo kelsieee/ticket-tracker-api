@@ -57,10 +57,12 @@ def test_patch_missing_ticket_returns_404(client):
     assert response.status_code == 404
 
 def make_user(client, email="ana@example.com"):
-    response = client.post("/users", json={"name": "Ana", "email": email})
+    response = client.post(
+        "/auth/register",
+        json={"name": "Ana", "email": email, "password": "correct-horse-battery"},
+    )
     assert response.status_code == 201
     return response.json()
-
 
 def test_delete_ticket(client):
     created = make_ticket(client)
@@ -127,3 +129,17 @@ def test_comment_on_missing_ticket_returns_404(client):
         json={"body": "Hello", "author_id": 1},
     )
     assert response.status_code == 404
+
+def test_register_does_not_return_password(client):
+    user = make_user(client)
+    assert "password" not in user
+    assert "hashed_password" not in user
+
+
+def test_register_duplicate_email_returns_409(client):
+    make_user(client, email="ana@example.com")
+    response = client.post(
+        "/auth/register",
+        json={"name": "Other", "email": "ana@example.com", "password": "another-long-password"},
+    )
+    assert response.status_code == 409

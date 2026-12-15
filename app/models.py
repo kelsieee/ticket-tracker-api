@@ -10,7 +10,8 @@ class User(Base):
     id: Mapped[int] = mapped_column(primary_key=True) #id NUMBER PRIMARY KEY
     name: Mapped[str] = mapped_column(String(100)) #name VARCHAR(100)
     email: Mapped[str] = mapped_column(String(255), unique=True) #email VARCHAR(255) UNIQUE
-
+    hashed_password: Mapped[str | None] = mapped_column(String(255), nullable=True) #hashed_password VARCHAR(255) NULL
+    role: Mapped[str] = mapped_column(String(20), default="user", server_default="user") #role VARCHAR(20) DEFAULT 'user' (user or admin)
 
     tickets: Mapped[list["Ticket"]] = relationship(back_populates="assignee") #one-to-many relationship: one user can have many tickets assigned to them
     #"my partner is the attribute called assignee on the Ticket class."

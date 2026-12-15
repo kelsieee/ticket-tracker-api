@@ -6,7 +6,8 @@ from contextlib import asynccontextmanager
 
 from app.database import engine, Base, SessionLocal, get_session
 from app.models import Ticket, User, Comment
-from app.schemas import TicketCreate, UserCreate, CommentCreate, UserRead, CommentRead, TicketRead, TicketUpdate
+from app.security import hash_password, verify_password
+from app.schemas import TicketCreate, UserRegister, CommentCreate, UserRead, CommentRead, TicketRead, TicketUpdate
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -137,14 +138,32 @@ def create_comment(
     session.commit()
     session.refresh(comment)
     return comment
-    
+
+"""
 @app.post("/users", response_model=UserRead, status_code=201)
 def create_user(data: UserCreate, session: Session = Depends(get_session)) -> User:
-    """
-    JSON text  →  UserCreate object  →  dict  →  keyword arguments  →  User object
+    
+    (comment): JSON text  →  UserCreate object  →  dict  →  keyword arguments  →  User object
 (client)      (FastAPI parses it)    (model_dump)   (** unpacks)       (the constructor)
-    """
+    
     user = User(**data.model_dump(mode="json"))
+    session.add(user)
+    try:
+        session.commit()
+    except IntegrityError:
+        session.rollback()
+        raise HTTPException(status_code=409, detail="Email already exists")
+    session.refresh(user)
+    return user
+"""
+
+@app.post("/auth/register", response_model=UserRead, status_code=201)
+def register(data: UserRegister, session: Session = Depends(get_session)) -> User:
+    user = User(
+        name=data.name,
+        email=data.email,
+        hashed_password=hash_password(data.password),
+    )
     session.add(user)
     try:
         session.commit()
