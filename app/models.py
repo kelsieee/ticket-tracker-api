@@ -31,8 +31,9 @@ class Ticket(Base):
     
     assignee: Mapped[User | None] = relationship(back_populates="tickets") # one-to-many relationship: one user can have many tickets assigned to them
     comments: Mapped[list["Comment"]] = relationship(
-        back_populates="ticket", cascade="all, delete-orphan") #one-to-many relationship: one ticket can have many comments. cascade="all, delete-orphan" means that if a ticket is deleted, all its comments will also be deleted.
+    back_populates="ticket", cascade="all, delete-orphan") #one-to-many relationship: one ticket can have many comments. cascade="all, delete-orphan" means that if a ticket is deleted, all its comments will also be deleted.
 #SQLAlchemy also deletes the comments associated with that ticket.
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 class Comment(Base):   
     __tablename__ = "comments"
