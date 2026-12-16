@@ -5,8 +5,13 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 
 # 1. Database connection
-DATABASE_URL = "postgresql+psycopg://tickets:tickets@localhost:5440/tickets"
+# DATABASE_URL = "postgresql+psycopg://tickets:tickets@localhost:5440/tickets"
+import os
 
+DATABASE_URL = os.getenv(
+    "DATABASE_URL",
+    "postgresql+psycopg://tickets:tickets@localhost:5440/tickets",
+)
 engine = create_engine(DATABASE_URL)
 
 
