@@ -170,3 +170,28 @@ def test_me_with_token_returns_user(client):
     assert response.status_code == 200
     assert response.json()["email"] == "ana@example.com"
 
+def test_closing_ticket_sets_resolved_at(client):
+    ticket = make_ticket(client)
+    assert ticket["resolved_at"] is None
+
+    response = client.patch(f"/tickets/{ticket['id']}", json={"status": "closed"})
+
+    assert response.status_code == 200
+    assert response.json()["resolved_at"] is not None
+
+def test_stats_empty(client):
+    response = client.get("/stats")
+
+    assert response.status_code == 200
+    assert response.json() == {"tickets_by_status": {}, "avg_resolution_hours": None}
+
+
+def test_stats_counts_and_average(client):
+    first = make_ticket(client)
+    make_ticket(client)
+    client.patch(f"/tickets/{first['id']}", json={"status": "closed"})
+
+    data = client.get("/stats").json()
+
+    assert data["tickets_by_status"] == {"open": 1, "closed": 1}
+    assert data["avg_resolution_hours"] is not None

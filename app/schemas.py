@@ -51,7 +51,8 @@ class TicketRead(TicketCreate):#Ticket being read from the database, so it has a
     id: int
     created_at: datetime
     client: str | None = None
-
+    resolved_at: datetime | None = None
+    
 class TicketUpdate(BaseModel):
     title: str | None = None
     description: str | None = None

@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_session
 from app.models import User
+#security.py has one job: prove who is making a request, and whether they're allowed. Here it is in the order a request meets it.
 
 # Read from the environment like DATABASE_URL. The default is for local development only.
 SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-secret-key-change-in-production")

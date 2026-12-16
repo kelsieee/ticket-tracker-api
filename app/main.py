@@ -1,10 +1,11 @@
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 from fastapi import FastAPI, Depends, HTTPException, Query
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.exc import IntegrityError
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 
 from app.database import engine, Base, SessionLocal, get_session
 from app.models import Ticket, User, Comment
@@ -169,8 +170,10 @@ def delete_ticket(
         raise HTTPException(status_code=404, detail="Ticket not found")
     session.delete(ticket)
     session.commit()
-
-
+"""
+changes is a dict of only the fields the client included. For our request it's {"status": "closed"}. If you hadn't used exclude_unset=True,
+you'd get every field, and the ones the client never mentioned would come back as None and wipe out the real values.
+"""
 @app.patch("/tickets/{ticket_id}", response_model=TicketRead)
 def update_ticket(
     ticket_id: int,
@@ -181,14 +184,20 @@ def update_ticket(
     if ticket is None:
         raise HTTPException(status_code=404, detail="Ticket not found")
 
-    changes = data.model_dump(mode="json", exclude_unset=True) #With exclude_unset=True, only the field the user provided is included.
+    changes = data.model_dump(mode="json", exclude_unset=True)
     for field, value in changes.items():
         setattr(ticket, field, value)
+
+    if "status" in changes:
+        if changes["status"] == "closed":
+            if ticket.resolved_at is None:
+                ticket.resolved_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        else:
+            ticket.resolved_at = None
 
     session.commit()
     session.refresh(ticket)
     return ticket
-
 
 @app.post("/auth/register", response_model=UserRead, status_code=201)
 def register(data: UserRegister, session: Session = Depends(get_session)) -> User:
@@ -228,3 +237,22 @@ def login(
 @app.get("/auth/me", response_model=UserRead)
 def me(current_user: User = Depends(get_current_user)) -> User:
     return current_user
+
+@app.get("/stats")
+def get_stats(session: Session = Depends(get_session)):
+    by_status = session.execute(
+        text("SELECT status, COUNT(*) AS total FROM tickets GROUP BY status")
+    ).all()
+
+    avg_hours = session.execute(
+        text("""
+            SELECT ROUND(EXTRACT(EPOCH FROM AVG(resolved_at - created_at)) / 3600, 2)
+            FROM tickets
+            WHERE resolved_at IS NOT NULL
+        """)
+    ).scalar()
+
+    return {
+        "tickets_by_status": {row.status: row.total for row in by_status},
+        "avg_resolution_hours": float(avg_hours) if avg_hours is not None else None,
+    }
