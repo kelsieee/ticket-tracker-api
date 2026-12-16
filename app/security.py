@@ -11,7 +11,7 @@ from app.database import get_session
 from app.models import User
 
 # Read from the environment like DATABASE_URL. The default is for local development only.
-SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-me")
+SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-secret-key-change-in-production")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_MINUTES = 30
 
@@ -49,3 +49,8 @@ def get_current_user(
     if user is None:
         raise credentials_error
     return user
+
+def require_admin(current_user: User = Depends(get_current_user)) -> User:
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return current_user

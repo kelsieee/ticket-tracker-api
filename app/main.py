@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 
 from app.database import engine, Base, SessionLocal, get_session
 from app.models import Ticket, User, Comment
-from app.security import  create_access_token, get_current_user, hash_password, verify_password
+from app.security import  create_access_token, get_current_user, hash_password, verify_password, require_admin
 from app.schemas import Token, TicketCreate, UserRegister, CommentCreate, UserRead, CommentRead, TicketRead, TicketUpdate
 
 @asynccontextmanager
@@ -158,14 +158,18 @@ def create_user(data: UserCreate, session: Session = Depends(get_session)) -> Us
     session.refresh(user)
     return user
 """
-
 @app.delete("/tickets/{ticket_id}", status_code=204)
-def delete_ticket(ticket_id: int, session: Session = Depends(get_session)) -> None:
+def delete_ticket(
+    ticket_id: int,
+    session: Session = Depends(get_session),
+    admin: User = Depends(require_admin),
+) -> None:
     ticket = session.get(Ticket, ticket_id)
     if ticket is None:
         raise HTTPException(status_code=404, detail="Ticket not found")
     session.delete(ticket)
     session.commit()
+
 
 @app.patch("/tickets/{ticket_id}", response_model=TicketRead)
 def update_ticket(

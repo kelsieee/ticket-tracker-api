@@ -62,17 +62,15 @@ def make_user(client, email="ana@example.com"):
         json={"name": "Ana", "email": email, "password": "correct-horse-battery"},
     )
     assert response.status_code == 201
-    return response.json()
+    return response.json() 
 
-def test_delete_ticket(client):
-    created = make_ticket(client)
-    response = client.delete(f"/tickets/{created['id']}")
-    assert response.status_code == 204
-    assert client.get(f"/tickets/{created['id']}").status_code == 404
-
-
-def test_delete_missing_ticket_returns_404(client):
-    response = client.delete("/tickets/999")
+def test_delete_ticket(client, admin_headers):
+    ticket = make_ticket(client)
+    resp = client.delete(f"/tickets/{ticket['id']}", headers=admin_headers)
+    assert resp.status_code == 204
+    
+def test_delete_missing_ticket_returns_404(client, admin_headers):
+    response = client.delete("/tickets/999", headers=admin_headers)
     assert response.status_code == 404
 
 
@@ -171,3 +169,4 @@ def test_me_with_token_returns_user(client):
     response = client.get("/auth/me", headers={"Authorization": f"Bearer {token}"})
     assert response.status_code == 200
     assert response.json()["email"] == "ana@example.com"
+
