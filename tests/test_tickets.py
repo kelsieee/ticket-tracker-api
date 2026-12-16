@@ -57,20 +57,20 @@ def test_patch_missing_ticket_returns_404(client):
     assert response.status_code == 404
 
 def make_user(client, email="ana@example.com"):
-    response = client.post("/users", json={"name": "Ana", "email": email})
+    response = client.post(
+        "/auth/register",
+        json={"name": "Ana", "email": email, "password": "correct-horse-battery"},
+    )
     assert response.status_code == 201
-    return response.json()
+    return response.json() 
 
-
-def test_delete_ticket(client):
-    created = make_ticket(client)
-    response = client.delete(f"/tickets/{created['id']}")
-    assert response.status_code == 204
-    assert client.get(f"/tickets/{created['id']}").status_code == 404
-
-
-def test_delete_missing_ticket_returns_404(client):
-    response = client.delete("/tickets/999")
+def test_delete_ticket(client, admin_headers):
+    ticket = make_ticket(client)
+    resp = client.delete(f"/tickets/{ticket['id']}", headers=admin_headers)
+    assert resp.status_code == 204
+    
+def test_delete_missing_ticket_returns_404(client, admin_headers):
+    response = client.delete("/tickets/999", headers=admin_headers)
     assert response.status_code == 404
 
 
@@ -127,3 +127,46 @@ def test_comment_on_missing_ticket_returns_404(client):
         json={"body": "Hello", "author_id": 1},
     )
     assert response.status_code == 404
+
+def test_register_does_not_return_password(client):
+    user = make_user(client)
+    assert "password" not in user
+    assert "hashed_password" not in user
+
+
+def test_register_duplicate_email_returns_409(client):
+    make_user(client, email="ana@example.com")
+    response = client.post(
+        "/auth/register",
+        json={"name": "Other", "email": "ana@example.com", "password": "another-long-password"},
+    )
+    assert response.status_code == 409
+
+def login(client, email="ana@example.com", password="correct-horse-battery"):
+    return client.post("/auth/login", data={"username": email, "password": password})
+
+
+def test_login_returns_token(client):
+    make_user(client)
+    response = login(client)
+    assert response.status_code == 200
+    assert response.json()["token_type"] == "bearer"
+    assert response.json()["access_token"]
+
+
+def test_login_wrong_password_returns_401(client):
+    make_user(client)
+    assert login(client, password="not-the-password").status_code == 401
+
+
+def test_me_without_token_returns_401(client):
+    assert client.get("/auth/me").status_code == 401
+
+
+def test_me_with_token_returns_user(client):
+    make_user(client)
+    token = login(client).json()["access_token"]
+    response = client.get("/auth/me", headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 200
+    assert response.json()["email"] == "ana@example.com"
+

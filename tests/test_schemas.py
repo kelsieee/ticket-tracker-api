@@ -1,7 +1,6 @@
 import pytest
 from pydantic import ValidationError
-
-from app.schemas import TicketCreate, TicketRead, UserCreate, UserRead
+from app.schemas import TicketCreate, TicketRead, UserRegister, UserRead
 
 # tests the rules in schemas.py
 def test_valid_ticket_is_accepted() -> None:
@@ -28,7 +27,7 @@ def test_defaults_apply() -> None:
 def test_bad_email_is_rejected() -> None:
     #expect a ValidationError to be raised when we try to create a UserCreate object with an invalid email  
     with pytest.raises(ValidationError) as e:
-        UserCreate(name="John Doe", email="invalid_email")
+        UserRegister(name="John Doe", email="invalid_email", password="a-long-password")
     assert "email" in str(e.value) #the email must be a valid email address
         
 

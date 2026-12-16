@@ -1,12 +1,15 @@
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from fastapi import FastAPI, Depends, HTTPException, Query
+from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.exc import IntegrityError
 from contextlib import asynccontextmanager
 
 from app.database import engine, Base, SessionLocal, get_session
 from app.models import Ticket, User, Comment
-from app.schemas import TicketCreate, UserCreate, CommentCreate, UserRead, CommentRead, TicketRead, TicketUpdate
+from app.security import  create_access_token, get_current_user, hash_password, verify_password, require_admin
+from app.schemas import Token, TicketCreate, UserRegister, CommentCreate, UserRead, CommentRead, TicketRead, TicketUpdate
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -137,13 +140,14 @@ def create_comment(
     session.commit()
     session.refresh(comment)
     return comment
-    
+
+"""
 @app.post("/users", response_model=UserRead, status_code=201)
 def create_user(data: UserCreate, session: Session = Depends(get_session)) -> User:
-    """
-    JSON text  →  UserCreate object  →  dict  →  keyword arguments  →  User object
+    
+    (comment): JSON text  →  UserCreate object  →  dict  →  keyword arguments  →  User object
 (client)      (FastAPI parses it)    (model_dump)   (** unpacks)       (the constructor)
-    """
+    
     user = User(**data.model_dump(mode="json"))
     session.add(user)
     try:
@@ -153,14 +157,19 @@ def create_user(data: UserCreate, session: Session = Depends(get_session)) -> Us
         raise HTTPException(status_code=409, detail="Email already exists")
     session.refresh(user)
     return user
-
+"""
 @app.delete("/tickets/{ticket_id}", status_code=204)
-def delete_ticket(ticket_id: int, session: Session = Depends(get_session)) -> None:
+def delete_ticket(
+    ticket_id: int,
+    session: Session = Depends(get_session),
+    admin: User = Depends(require_admin),
+) -> None:
     ticket = session.get(Ticket, ticket_id)
     if ticket is None:
         raise HTTPException(status_code=404, detail="Ticket not found")
     session.delete(ticket)
     session.commit()
+
 
 @app.patch("/tickets/{ticket_id}", response_model=TicketRead)
 def update_ticket(
@@ -179,3 +188,43 @@ def update_ticket(
     session.commit()
     session.refresh(ticket)
     return ticket
+
+
+@app.post("/auth/register", response_model=UserRead, status_code=201)
+def register(data: UserRegister, session: Session = Depends(get_session)) -> User:
+    user = User(
+        name=data.name,
+        email=data.email,
+        hashed_password=hash_password(data.password),
+    )
+    session.add(user)
+    try:
+        session.commit()
+    except IntegrityError:
+        session.rollback()
+        raise HTTPException(status_code=409, detail="Email already exists")
+    session.refresh(user)
+    return user
+
+@app.post("/auth/login", response_model=Token)
+def login(
+    form: OAuth2PasswordRequestForm = Depends(),
+    session: Session = Depends(get_session),
+) -> dict:
+    user = session.scalars(select(User).where(User.email == form.username)).first()
+    if (
+        user is None
+        or user.hashed_password is None
+        or not verify_password(form.password, user.hashed_password)
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Incorrect email or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return {"access_token": create_access_token(user.id), "token_type": "bearer"}
+
+
+@app.get("/auth/me", response_model=UserRead)
+def me(current_user: User = Depends(get_current_user)) -> User:
+    return current_user
