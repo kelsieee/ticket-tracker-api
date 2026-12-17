@@ -1,6 +1,8 @@
 import pytest
 from pydantic import ValidationError
-from app.schemas import TicketCreate, TicketRead, UserRegister, UserRead
+
+from app.schemas import TicketCreate, UserRegister
+
 
 # tests the rules in schemas.py
 def test_valid_ticket_is_accepted() -> None:

@@ -1,19 +1,38 @@
 
-from sqlalchemy import select, text
-from sqlalchemy.orm import Session
-from fastapi import FastAPI, Depends, HTTPException, Query
-from fastapi.security import OAuth2PasswordRequestForm
-from sqlalchemy.exc import IntegrityError
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from typing import Any
 
-from app.database import engine, Base, SessionLocal, get_session
-from app.models import Ticket, User, Comment
-from app.security import  create_access_token, get_current_user, hash_password, verify_password, require_admin
-from app.schemas import Token, TicketCreate, UserRegister, CommentCreate, UserRead, CommentRead, TicketRead, TicketUpdate
+from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi.security import OAuth2PasswordRequestForm
+from sqlalchemy import select, text
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.database import SessionLocal, get_session
+from app.models import Comment, Ticket, User
+from app.schemas import (
+    CommentCreate,
+    CommentRead,
+    TicketCreate,
+    TicketRead,
+    TicketUpdate,
+    Token,
+    UserRead,
+    UserRegister,
+)
+from app.security import (
+    create_access_token,
+    get_current_user,
+    hash_password,
+    require_admin,
+    verify_password,
+)
+
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # startup: runs once when the server starts
     with SessionLocal() as session:
         exists = session.scalars(
@@ -44,7 +63,7 @@ with SessionLocal() as session:
 """
 
 @app.get("/")
-def root():
+def root() -> dict[str, str]:
     return {"message": "Hello World"}
 
 @app.get("/users", response_model=list[UserRead]) 
@@ -239,7 +258,7 @@ def me(current_user: User = Depends(get_current_user)) -> User:
     return current_user
 
 @app.get("/stats")
-def get_stats(session: Session = Depends(get_session)):
+def get_stats(session: Session = Depends(get_session)) -> dict[str, Any]:
     by_status = session.execute(
         text("SELECT status, COUNT(*) AS total FROM tickets GROUP BY status")
     ).all()

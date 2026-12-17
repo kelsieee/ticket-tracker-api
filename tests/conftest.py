@@ -1,20 +1,27 @@
+import os
+from collections.abc import Iterator
+
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy import update
-from app.models import User
+from sqlalchemy import create_engine, update
+from sqlalchemy.orm import Session, sessionmaker
+
 from app.database import Base, get_session
 from app.main import app
+from app.models import User
 
-TEST_DATABASE_URL = "postgresql+psycopg://tickets:tickets@localhost:5440/tickets_test"
-PASSWORD = "correct-horse-battery"
+TEST_DATABASE_URL = os.getenv(
+    "TEST_DATABASE_URL",
+    "postgresql+psycopg://tickets:tickets@localhost:5440/tickets_test",
+)
+
+PASSWORD = "correct-password"
 
 engine = create_engine(TEST_DATABASE_URL)
 TestingSessionLocal = sessionmaker(bind=engine)
 
 
-def _register_and_login(client, email):
+def _register_and_login(client: TestClient, email: str) -> dict[str, str]:
     client.post("/auth/register", json={"name": "Test", "email": email, "password": PASSWORD})
     resp = client.post("/auth/login", data={"username": email, "password": PASSWORD})
     return {"Authorization": f"Bearer {resp.json()['access_token']}"}
@@ -22,10 +29,10 @@ def _register_and_login(client, email):
 
 
 @pytest.fixture
-def client():
+def client() -> Iterator[TestClient]:
     Base.metadata.create_all(bind=engine)      # fresh tables before each test
 
-    def override_get_session():
+    def override_get_session() -> Iterator[Session]:
         session = TestingSessionLocal()
         try:
             yield session
@@ -40,12 +47,12 @@ def client():
 
 
 @pytest.fixture
-def user_headers(client):
+def user_headers(client: TestClient) -> dict[str, str]:
     return _register_and_login(client, "user@example.com")
 
 
 @pytest.fixture
-def admin_headers(client):
+def admin_headers(client: TestClient) -> dict[str, str]:
     headers = _register_and_login(client, "admin@example.com")
     with TestingSessionLocal() as session:
         session.execute(update(User).where(User.email == "admin@example.com").values(role="admin"))

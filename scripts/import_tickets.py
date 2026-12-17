@@ -1,7 +1,7 @@
 import argparse
 import csv
 from pathlib import Path
- 
+
 from pydantic import ValidationError
 
 from app.schemas import TicketCreate
