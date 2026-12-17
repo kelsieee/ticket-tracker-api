@@ -1,5 +1,7 @@
 # Ticket Tracker API
 
+[![CI](https://github.com/kelsieee/ticket-tracker-api/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kelsieee/ticket-tracker-api/actions/workflows/ci.yml)
+
 A backend REST API for managing support tickets, built with FastAPI and PostgreSQL. It has JWT authentication, role-based access (only admins can delete tickets), a raw-SQL stats endpoint, automated tests, CI, and a Docker deployment on Render.
 
 **Live demo:** https://ticket-tracker-api-0riw.onrender.com/docs
@@ -26,7 +28,29 @@ A backend REST API for managing support tickets, built with FastAPI and PostgreS
 - `GET /stats` runs raw SQL to return ticket counts by status and the average resolution time in hours
 - A CSV importer script (`scripts/import_tickets.py`) that cleans and validates ticket rows (trims whitespace, normalises status and priority, skips invalid rows and duplicate titles) and prints a summary
 - 35 automated tests running against a separate test database
+
 - CI runs ruff and pytest on every push
+## Architecture
+
+**What happens when someone calls the API:**
+
+```mermaid
+flowchart LR
+    client["Client<br/>Swagger, curl, a front end"] -->|"HTTPS request"| api["FastAPI app<br/>routes + Pydantic validation"]
+    api -->|"Depends"| auth["Auth<br/>JWT check and roles"]
+    api -->|"SQLAlchemy"| db[("PostgreSQL 16")]
+    auth -->|"load user"| db
+```
+
+**How a change reaches production:**
+
+```mermaid
+flowchart LR
+    dev["Developer"] -->|"push branch"| ci["GitHub Actions<br/>ruff + pytest"]
+    ci -->|"green: merge PR"| main["main branch"]
+    main -->|"auto-deploy"| render["Render<br/>Docker container<br/>runs start.sh"]
+    render --> rdb[("Render PostgreSQL")]
+```
 
 ## API Overview
 
@@ -222,6 +246,19 @@ ruff check . --fix    # auto-fix what is safe
 ```
 
 GitHub Actions runs `ruff check .` and `pytest` against a Postgres service on every push.
+
+## Design decisions
+
+| Decision | Why | Trade-off |
+| --- | --- | --- |
+| PostgreSQL, not SQLite | A real server database, closer to production | Needs a running database (Docker compose) |
+| Separate Pydantic schemas and SQLAlchemy models | Controls what enters and leaves the API, and keeps `hashed_password` out of responses | More classes to keep in step |
+| Alembic migrations | Table changes are recorded and repeatable on any database | One extra step after every model change |
+| Role read from the database on each request | Promoting or demoting a user takes effect immediately | One extra query per protected request |
+| No API endpoint to promote admins | Such an endpoint would itself need protecting, so promotion is a deliberate database action | Promoting needs database access |
+| JWT with a 30-minute expiry | Stateless: no session table | A token cannot be revoked before it expires |
+| Raw SQL for `/stats` | Aggregations are clearer in SQL | Less portable, and not checked by Python |
+| `start.sh` on Render | Render does not run commands through a shell | One extra file to maintain |
 
 ## Deployment
 
