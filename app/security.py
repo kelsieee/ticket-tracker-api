@@ -1,10 +1,12 @@
 import os
 from datetime import datetime, timedelta, timezone
+
 import jwt
 from fastapi import Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
 from pwdlib import PasswordHash
 from sqlalchemy.orm import Session
+
 from app.database import get_session
 from app.models import User
 

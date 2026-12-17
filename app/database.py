@@ -2,6 +2,7 @@
 # DATABASE_URL = "postgresql+psycopg://tickets:tickets@localhost:5440/tickets"
 import os
 from collections.abc import Iterator
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 

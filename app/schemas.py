@@ -1,5 +1,6 @@
 from datetime import datetime
 from enum import Enum
+
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 """Pydantic models for data validation and serialization. Describe the shape of the data you expect to receive or send.
