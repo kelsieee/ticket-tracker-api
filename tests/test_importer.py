@@ -2,6 +2,7 @@ from pathlib import Path
 
 from scripts.import_tickets import clean_row, parse_ticket, read_tickets
 
+
 #test the logic in import_tickets.py
 def test_duplicate_titles_skipped(tmp_path: Path) -> None: #fixture
     f = tmp_path / "t.csv" #this creates a temporary file path for the test <temp folder>/t.csv
