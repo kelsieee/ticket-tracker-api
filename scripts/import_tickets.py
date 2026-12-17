@@ -1,9 +1,7 @@
 import argparse
 import csv
 from pathlib import Path
- 
 from pydantic import ValidationError
-
 from app.schemas import TicketCreate
 
 # Aliases people type in the CSV -> the value our Status enum accepts

@@ -1,5 +1,4 @@
 from pathlib import Path
-
 from scripts.import_tickets import clean_row, parse_ticket, read_tickets
 
 
