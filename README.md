@@ -8,6 +8,8 @@ A backend REST API for managing support tickets, built with FastAPI and PostgreS
 
 > The demo runs on Render's free tier, so it sleeps after 15 minutes without traffic. The first request after a pause can take up to a minute to respond.
 
+> Live demo uses a free Render database that expires after 30 days, so the link may be down. To run it yourself: docker compose up -d db, then uvicorn app.main:app.
+
 ## Tech Stack
 
 - **Python 3.14**, **FastAPI**
